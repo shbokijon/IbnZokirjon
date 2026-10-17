@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- ARTIFACT:START -->
+<title>KompasLab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="KompasLab — Toshkentdagi oʻquv markazi: IELTS, DTM, dasturlash, SAT va boshqa yoʻnalishlar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: chap — tezis va yoʻnalish tanlovi, oʻng — jonli kompas; pastda oʻqish yoʻli, afzalliklar, ariza. */
+:root {
+  --bg: #EEF2F0;
+  --surface: #F8FAF9;
+  --face: #FFFFFF;
+  --ink: #10242A;
+  --muted: #546A70;
+  --line: #C6D2D0;
+  --brass: #94670F;
+  --needle: #C8392B;
+
+  --f-display: "Bricolage Grotesque", "Onest", ui-sans-serif, system-ui, sans-serif;
+  --f-body: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Motion tokenlari */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --t-1: 160ms;   /* hover, fokus */
+  --t-2: 320ms;   /* tugma, chip, panel almashinuvi */
+  --t-3: 640ms;   /* bloklar kirib kelishi */
+  --t-4: 1200ms;  /* kompas halqasi chizilishi */
+  --stagger: 80ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B181C; --surface: #11232A; --face: #0E1F25; --ink: #E4EDEB;
+    --muted: #8DA4A9; --line: #253B41; --brass: #E2B24F; --needle: #F0604E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B181C; --surface: #11232A; --face: #0E1F25; --ink: #E4EDEB;
+  --muted: #8DA4A9; --line: #253B41; --brass: #E2B24F; --needle: #F0604E;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 6px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.eyebrow {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+/* ——— Header ——— */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 10; background: var(--bg);
+}
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--t-2) var(--ease-out);
+  animation: drop var(--t-3) var(--ease-out) both;
+}
+header.top.scrolled { border-bottom-color: var(--line); }
+header.top .wrap {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-block: 14px;
+}
+.logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-display); font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+.logo svg { width: 28px; height: 28px; transition: transform var(--t-3) var(--ease-out); }
+.logo:hover svg { transform: rotate(90deg); }
+nav.links { display: flex; gap: 28px; font-size: 15px; }
+nav.links a { text-decoration: none; color: var(--muted); position: relative; transition: color var(--t-1); }
+nav.links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px;
+  background: var(--brass); transform: scaleX(0); transform-origin: right;
+  transition: transform var(--t-2) var(--ease-out);
+}
+nav.links a:hover { color: var(--ink); }
+nav.links a:hover::after { transform: scaleX(1); transform-origin: left; }
+
+.btn {
+  --h: 46px;
+  display: inline-flex; align-items: center; gap: 10px; height: var(--h); padding: 0 20px;
+  border-radius: 999px; border: 1.5px solid var(--ink);
+  background: var(--ink); color: var(--bg);
+  font: 600 15px/1 var(--f-body); text-decoration: none; cursor: pointer;
+  transition: transform var(--t-1) var(--ease-out), background var(--t-2), color var(--t-2);
+}
+.btn .arr { transition: transform var(--t-2) var(--ease-out); }
+.btn:hover .arr { transform: translateX(4px) rotate(-45deg); }
+.btn:active { transform: scale(.97); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.sm { --h: 40px; padding: 0 16px; font-size: 14px; }
+
+/* ——— Hero ——— */
+.hero .wrap {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px); align-items: center;
+  padding-block: clamp(32px, 6vw, 72px) clamp(48px, 7vw, 96px);
+}
+.hero h1 {
+  font-size: clamp(44px, 7vw, 92px); line-height: .95; letter-spacing: -.035em;
+  font-weight: 750; font-variation-settings: "opsz" 96;
+  margin-block: 14px 22px;
+}
+.hero h1 .line { display: block; overflow: hidden; padding-bottom: .06em; }
+.hero h1 .line > span { display: inline-block; animation: rise var(--t-3) var(--ease-out) both; }
+.hero h1 .line:nth-child(2) > span { animation-delay: calc(var(--stagger) * 1 + 200ms); }
+.hero h1 .line:nth-child(1) > span { animation-delay: 200ms; }
+.hero h1 em { font-style: normal; color: var(--brass); }
+.hero .lead { font-size: 18px; color: var(--muted); max-width: 46ch; }
+.hero .eyebrow { animation: fade var(--t-3) var(--ease-out) 120ms both; }
+.hero .lead { animation: fade var(--t-3) var(--ease-out) 380ms both; }
+
+.courses { margin-top: 30px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.course {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: 500 15px/1.25 var(--f-body); text-align: left; cursor: pointer;
+  transition: border-color var(--t-2), background var(--t-2), transform var(--t-1) var(--ease-out);
+  animation: fade-up var(--t-3) var(--ease-out) both;
+  animation-delay: calc(1000ms + var(--i) * var(--stagger));
+}
+.course .deg { font-family: var(--f-mono); font-size: 12px; color: var(--muted); transition: color var(--t-2); }
+.course:hover { border-color: var(--muted); transform: translateY(-1px); }
+.course[aria-checked="true"] { border-color: var(--brass); background: color-mix(in srgb, var(--brass) 10%, var(--surface)); }
+.course[aria-checked="true"] .deg { color: var(--brass); }
+
+/* Kompas */
+.instrument { display: grid; gap: 18px; justify-items: center; perspective: 900px; }
+.compass {
+  width: min(100%, 440px); aspect-ratio: 1; max-width: 100%;
+  transform-style: preserve-3d; will-change: transform;
+}
+.compass svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.c-face { fill: var(--face); stroke: none; }
+.c-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.c-ring.draw { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: draw var(--t-4) var(--ease-io) 350ms forwards; }
+.c-ring.inner { stroke: var(--line); stroke-width: 1; }
+.c-ticks { animation: ticks-in 1000ms var(--ease-out) 600ms both; transform-origin: 200px 200px; }
+.c-tick { stroke: var(--muted); stroke-width: 1; }
+.c-tick.major { stroke: var(--ink); stroke-width: 1.5; }
+.c-num { fill: var(--muted); font: 500 11px var(--f-mono); text-anchor: middle; dominant-baseline: middle; }
+.c-north { fill: var(--needle); }
+.c-rose { stroke: var(--line); stroke-width: 1; fill: none; }
+.c-mark { fill: var(--line); transition: fill var(--t-2), r var(--t-2) var(--ease-out); }
+.c-mark.on { fill: var(--brass); r: 6; }
+.c-lubber { fill: var(--brass); transition: transform var(--t-3) var(--ease-out); transform-origin: 200px 200px; }
+
+.needle .n { fill: var(--needle); }
+.needle .s { fill: var(--ink); opacity: .82; }
+.needle .cap { fill: var(--face); stroke: var(--brass); stroke-width: 2.5; }
+.needle-wrap { animation: fade 400ms var(--ease-out) 800ms both; }
+
+.readout {
+  display: flex; gap: 14px; align-items: baseline;
+  font-family: var(--f-mono); font-size: 13px; color: var(--muted);
+  animation: fade var(--t-3) var(--ease-out) 1100ms both;
+}
+.readout b { font-weight: 500; color: var(--ink); font-size: 15px; min-width: 4ch; display: inline-block; }
+
+.detail {
+  width: min(100%, 440px); border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); padding: 18px 20px; overflow: hidden;
+  animation: fade-up var(--t-3) var(--ease-out) 1200ms both;
+}
+.detail-inner { display: grid; gap: 8px; }
+.detail-inner.out { animation: out-up 180ms var(--ease-io) forwards; }
+.detail-inner.in > * { animation: fade-up var(--t-2) var(--ease-out) both; }
+.detail-inner.in > *:nth-child(2) { animation-delay: 50ms; }
+.detail-inner.in > *:nth-child(3) { animation-delay: 100ms; }
+.detail h3 { font-size: 22px; font-weight: 700; letter-spacing: -.015em; }
+.detail p { color: var(--muted); font-size: 15px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--f-mono); font-size: 12.5px; color: var(--ink); }
+.facts span::before { content: "— "; color: var(--brass); }
+
+/* ——— Boʻlimlar ——— */
+section.band { padding-block: clamp(56px, 8vw, 104px); border-top: 1px solid var(--line); }
+.sec-head { display: grid; gap: 10px; margin-bottom: 40px; max-width: 640px; }
+.sec-head h2 { font-size: clamp(30px, 4vw, 48px); line-height: 1.02; letter-spacing: -.025em; font-weight: 700; }
+
+/* Oʻqish yoʻli — haqiqiy ketma-ketlik, shuning uchun raqamlangan */
+.route { position: relative; }
+.route svg.path { position: absolute; left: 0; right: 0; top: 23px; width: 100%; height: 4px; overflow: visible; }
+.route svg.path line { stroke: var(--brass); stroke-width: 2; stroke-dasharray: 6 6; }
+.route svg.path line.track { stroke: var(--line); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; position: relative; }
+.step { display: grid; gap: 10px; align-content: start; }
+.step .pin {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bg); border: 1.5px solid var(--line); font: 500 14px var(--f-mono); color: var(--muted);
+  transition: border-color var(--t-2), color var(--t-2), background var(--t-2), transform var(--t-2) var(--ease-out);
+}
+.step.reached .pin { border-color: var(--brass); color: var(--brass); transform: scale(1.06); }
+.step h3 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+.step p { color: var(--muted); font-size: 15px; max-width: 32ch; }
+
+.why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+.why > div { display: grid; gap: 8px; align-content: start; }
+.why .k { font-family: var(--f-display); font-size: 44px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--brass); font-variant-numeric: tabular-nums; }
+.why h3 { font-size: 19px; font-weight: 650; }
+.why p { color: var(--muted); font-size: 15px; }
+
+/* Ariza */
+.apply .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); align-items: start; }
+form.lead-form { display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 13px; color: var(--muted); }
+.field input, .field select {
+  height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 0 14px; font: 16px var(--f-body);
+  transition: border-color var(--t-1), box-shadow var(--t-2) var(--ease-out);
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--brass); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 18%, transparent); }
+.field.err input { border-color: var(--needle); animation: shake 360ms var(--ease-io); }
+.field .msg { font-size: 13px; color: var(--needle); min-height: 1em; }
+.submit { justify-self: start; position: relative; }
+.submit .check { width: 18px; height: 18px; display: none; }
+.submit .check path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-dasharray: 24; stroke-dashoffset: 24; }
+.submit.done { background: var(--brass); border-color: var(--brass); }
+.submit.done .arr { display: none; }
+.submit.done .check { display: block; }
+.submit.done .check path { animation: draw-check 420ms var(--ease-out) 120ms forwards; }
+.status { font-size: 15px; color: var(--muted); min-height: 1.6em; }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 28px; display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; font-size: 14px; color: var(--muted); }
+
+/* Scroll reveal — boshlangʻich holat koʻrinadi, faqat yengil siljiydi */
+.js .reveal { transition: opacity var(--t-3) var(--ease-out), transform var(--t-3) var(--ease-out); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+.js .reveal.pending { opacity: .35; transform: translateY(18px); }
+
+/* Keyframes */
+@keyframes drop { from { transform: translateY(-100%); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(105%); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes out-up { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes draw-check { to { stroke-dashoffset: 0; } }
+@keyframes ticks-in { from { opacity: 0; transform: rotate(-40deg); } }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+@media (max-width: 900px) {
+  .hero .wrap, .apply .wrap { grid-template-columns: minmax(0, 1fr); }
+  .instrument { order: -1; }
+  .compass { width: min(100%, 340px); }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 36px; }
+  .route svg.path { display: none; }
+  .why { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  nav.links { display: none; }
+}
+@media (max-width: 480px) {
+  .courses { grid-template-columns: minmax(0, 1fr); }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  .js .reveal.pending { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="KompasLab — bosh sahifa">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M16 5 L19 16 L16 27 L13 16 Z" fill="currentColor" opacity=".25"/>
+        <path d="M16 5 L19 16 L13 16 Z" fill="var(--needle)"/>
+      </svg>
+      KompasLab
+    </a>
+    <nav class="links" aria-label="Asosiy">
+      <a href="#yonalishlar">Yoʻnalishlar</a>
+      <a href="#yol">Qanday oʻqiymiz</a>
+      <a href="#nega">Nega biz</a>
+    </nav>
+    <a class="btn sm" href="#ariza">Sinov darsi <span class="arr" aria-hidden="true">→</span></a>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="yonalishlar">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Oʻquv markazi · Toshkent</p>
+        <h1><span class="line"><span>Yoʻnalishingizni</span></span><span class="line"><span><em>toping.</em></span></span></h1>
+        <p class="lead">Fan tanlang — kompas sizga yoʻlni koʻrsatadi. Har bir kurs aniq maqsad, oylik test va natijani kuzatish bilan.</p>
+        <div class="courses" role="radiogroup" aria-label="Yoʻnalish tanlang" id="courses"></div>
+      </div>
+
+      <div class="instrument">
+        <div class="compass" id="compass">
+          <svg viewBox="0 0 400 400" role="img" aria-label="Tanlangan yoʻnalishni koʻrsatuvchi kompas">
+            <circle class="c-face" cx="200" cy="200" r="190"/>
+            <circle class="c-ring draw" cx="200" cy="200" r="190"/>
+            <circle class="c-ring inner" cx="200" cy="200" r="130"/>
+            <g class="c-rose" id="rose"></g>
+            <g class="c-ticks" id="ticks"></g>
+            <g id="marks"></g>
+            <path class="c-lubber" id="lubber" d="M200 2 L208 -12 L192 -12 Z"/>
+            <g class="needle-wrap">
+              <g class="needle" id="needle">
+                <path class="n" d="M200 58 L213 200 L187 200 Z"/>
+                <path class="s" d="M200 342 L213 200 L187 200 Z"/>
+                <circle class="cap" cx="200" cy="200" r="11"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="readout" aria-live="off"><span>AZIMUT</span><b id="az">000°</b><span id="az-name">Ingliz tili</span></div>
+        <div class="detail" aria-live="polite"><div class="detail-inner" id="detail"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="yol">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Qanday oʻqiymiz</p>
+        <h2>Birinchi qoʻngʻiroqdan sertifikatgacha toʻrt qadam</h2>
+      </div>
+      <div class="route" id="route">
+        <svg class="path" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 4">
+          <line class="track" x1="3" y1="2" x2="97" y2="2" vector-effect="non-scaling-stroke"/>
+          <line id="route-line" x1="3" y1="2" x2="97" y2="2" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <ol class="steps">
+          <li class="step reveal" style="--i:0"><span class="pin">1</span><h3>Daraja testi</h3><p>Bepul 40 daqiqalik test hozirgi bilimingizni aniqlaydi.</p></li>
+          <li class="step reveal" style="--i:1"><span class="pin">2</span><h3>Guruh va reja</h3><p>Darajangizga mos guruh va maqsadgacha boʻlgan oylik reja.</p></li>
+          <li class="step reveal" style="--i:2"><span class="pin">3</span><h3>Darslar va nazorat</h3><p>Haftada 3 dars, har oy oraliq test, ota-onaga hisobot.</p></li>
+          <li class="step reveal" style="--i:3"><span class="pin">4</span><h3>Imtihon va sertifikat</h3><p>Sinov imtihoni, soʻng rasmiy imtihonga tayyor holda chiqasiz.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="nega">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Nega KompasLab</p>
+        <h2>Natija oʻlchanadi, taxmin qilinmaydi</h2>
+      </div>
+      <div class="why">
+        <div class="reveal" style="--i:0"><span class="k" data-count="12">12</span><h3>Guruhda koʻpi bilan 12 kishi</h3><p>Ustoz har bir oʻquvchining xatosini darsda koʻradi.</p></div>
+        <div class="reveal" style="--i:1"><span class="k" data-count="1">1</span><h3>Har oy bitta oraliq test</h3><p>Natijalar jadvalda — oʻsish yoki sekinlashish darhol koʻrinadi.</p></div>
+        <div class="reveal" style="--i:2"><span class="k" data-count="3">3</span><h3>Haftada uch dars</h3><p>Qoldirilgan dars uchun yozib olingan video va qoʻshimcha mashgʻulot.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band apply" id="ariza">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Sinov darsi</p>
+        <h2>Bepul daraja testiga yoziling</h2>
+        <p style="color:var(--muted)">Administrator bir ish kuni ichida qoʻngʻiroq qilib, vaqtni kelishadi.</p>
+      </div>
+      <form class="lead-form reveal" id="lead" novalidate>
+        <div class="field"><label for="f-name">Ismingiz</label><input id="f-name" name="name" autocomplete="name" placeholder="Masalan, Dilnoza"><span class="msg"></span></div>
+        <div class="field"><label for="f-phone">Telefon</label><input id="f-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67"><span class="msg"></span></div>
+        <div class="field"><label for="f-course">Yoʻnalish</label><select id="f-course" name="course"></select></div>
+        <button class="btn submit" id="f-submit" type="submit">Arizani yuborish <span class="arr" aria-hidden="true">→</span><svg class="check" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 L8.5 15 L16 5.5"/></svg></button>
+        <p class="status" id="f-status" role="status"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 KompasLab · kompaslab.uz</span>
+    <span>Matn va raqamlar namuna — haqiqiy maʼlumot bilan almashtiring.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  document.documentElement.classList.add('js');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = s => document.querySelector(s);
+
+  const COURSES = [
+    { id: 'en',   name: 'Ingliz tili · IELTS',   deg: 0,   text: 'A2 darajadan IELTS 6.5 gacha: toʻrt koʻnikma, haftalik mock-test.', facts: ['8 oy', 'haftada 3 dars', 'maqsad: 6.5'] },
+    { id: 'math', name: 'Matematika · DTM',      deg: 60,  text: 'Abituriyentlar uchun: DTM test bloklari va masala yechish tezligi.', facts: ['9 oy', 'haftada 3 dars', '30 ta blok test'] },
+    { id: 'py',   name: 'Dasturlash · Python',   deg: 120, text: 'Noldan birinchi loyihagacha: algoritmlar, Git, kichik veb-ilova.', facts: ['6 oy', 'haftada 3 dars', '3 ta loyiha'] },
+    { id: 'ru',   name: 'Rus tili',              deg: 180, text: 'Soʻzlashuv va grammatika: kundalik muloqotdan ish suhbatigacha.', facts: ['6 oy', 'haftada 3 dars', 'A1 → B1'] },
+    { id: 'sat',  name: 'SAT',                   deg: 240, text: 'Math va Reading & Writing boʻlimlari, Bluebook formatida mashq.', facts: ['5 oy', 'haftada 3 dars', 'maqsad: 1400+'] },
+    { id: 'bio',  name: 'Kimyo va biologiya',    deg: 300, text: 'Tibbiyot oliygohlariga tayyorlov: nazariya, test va laboratoriya ishlari.', facts: ['9 oy', 'haftada 3 dars', 'DTM formatida'] },
+  ];
+  const pad = d => String(Math.round(((d % 360) + 360) % 360)).padStart(3, '0') + '°';
+
+  /* ——— Kompas sirtini qurish ——— */
+  const ticks = $('#ticks'), rose = $('#rose'), marks = $('#marks');
+  const polar = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; };
+  for (let d = 0; d < 360; d += 5) {
+    const major = d % 30 === 0, mid = d % 10 === 0;
+    const [x1, y1] = polar(d, 188), [x2, y2] = polar(d, 188 - (major ? 16 : mid ? 10 : 6));
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+    l.setAttribute('class', 'c-tick' + (major ? ' major' : ''));
+    ticks.appendChild(l);
+    if (major && d !== 0) {
+      const [tx, ty] = polar(d, 156);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', tx); t.setAttribute('y', ty); t.setAttribute('class', 'c-num');
+      t.textContent = d; ticks.appendChild(t);
+    }
+  }
+  const north = document.createElementNS(NS, 'path');
+  north.setAttribute('d', 'M200 140 L207 160 L193 160 Z'); north.setAttribute('class', 'c-north');
+  ticks.appendChild(north);
+  for (let d = 0; d < 360; d += 45) {
+    const [x, y] = polar(d, d % 90 ? 70 : 118), [a, b] = polar(d + 22.5, 18), [c, e] = polar(d - 22.5, 18);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${c} ${e} L${x} ${y} L${a} ${b}`); rose.appendChild(p);
+  }
+  const markEls = COURSES.map(c => {
+    const [x, y] = polar(c.deg, 172);
+    const m = document.createElementNS(NS, 'circle');
+    m.setAttribute('cx', x); m.setAttribute('cy', y); m.setAttribute('r', 3.5); m.setAttribute('class', 'c-mark');
+    marks.appendChild(m); return m;
+  });
+
+  /* ——— Yoʻnalish tugmalari va forma ——— */
+  const list = $('#courses'), select = $('#f-course');
+  const btns = COURSES.map((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'course'; b.setAttribute('role', 'radio');
+    b.style.setProperty('--i', i);
+    b.innerHTML = `<span>${c.name}</span><span class="deg">${pad(c.deg)}</span>`;
+    b.addEventListener('click', () => choose(i, true));
+    b.addEventListener('keydown', e => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (k) { e.preventDefault(); const n = (i + k + COURSES.length) % COURSES.length; choose(n, true); btns[n].focus(); }
+    });
+    list.appendChild(b);
+    const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; select.appendChild(o);
+    return b;
+  });
+
+  /* ——— Igna fizikasi: kam soʻnadigan prujina, magnit tebranishi bilan ——— */
+  const needle = $('#needle'), lubber = $('#lubber'), az = $('#az'), azName = $('#az-name'), detail = $('#detail');
+  const S = { a: 215, v: 0, target: 0 };   // yuklanishda igna 215° dan aylanib keladi
+  const K = 55, C = 7.5;
+  let current = -1, last = performance.now(), started = performance.now();
+
+  function shortest(from, to) { return ((to - from + 540) % 360) - 180; }
+
+  function frame(now) {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    if (now - started > 800) {               // ignaning paydo boʻlishini kutadi
+      const wobble = reduce ? 0 : Math.sin(now / 900) * 0.8 + Math.sin(now / 370) * 0.4;
+      const diff = shortest(S.a, S.target + wobble);
+      S.v += (K * diff - C * S.v) * dt;
+      S.a += S.v * dt;
+    }
+    needle.setAttribute('transform', `rotate(${S.a.toFixed(2)} 200 200)`);
+    az.textContent = pad(S.a);
+    requestAnimationFrame(frame);
+  }
+
+  function renderDetail(c) {
+    detail.innerHTML = `<p class="eyebrow">${pad(c.deg)} · kurs</p><h3>${c.name}</h3><p>${c.text}</p><div class="facts">${c.facts.map(f => `<span>${f}</span>`).join('')}</div>`;
+  }
+
+  function choose(i, user) {
+    if (i === current) return;
+    const c = COURSES[i];
+    btns.forEach((b, j) => { b.setAttribute('aria-checked', j === i); b.tabIndex = j === i ? 0 : -1; });
+    markEls.forEach((m, j) => m.classList.toggle('on', j === i));
+    lubber.style.transform = `rotate(${c.deg}deg)`;
+    azName.textContent = c.name;
+    select.value = c.id;
+    S.target = c.deg;
+    if (reduce) { S.a = c.deg; S.v = 0; }
+    if (user && !reduce && current !== -1) {
+      detail.classList.remove('in'); detail.classList.add('out');
+      setTimeout(() => { renderDetail(c); detail.classList.remove('out'); void detail.offsetWidth; detail.classList.add('in'); }, 180);
+    } else renderDetail(c);
+    current = i;
+  }
+  choose(0, false);
+  if (reduce) S.a = 0;
+  requestAnimationFrame(frame);
+
+  /* ——— Kompasning sichqoncha ortidan yengil 3D egilishi ——— */
+  const compass = $('#compass');
+  if (!reduce && matchMedia('(pointer: fine)').matches) {
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0 };
+    addEventListener('pointermove', e => {
+      const r = compass.getBoundingClientRect();
+      tilt.tx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width)) * 8;
+      tilt.ty = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height)) * -8;
+    });
+    document.addEventListener('pointerleave', () => { tilt.tx = tilt.ty = 0; });
+    (function loop() {
+      tilt.x += (tilt.tx - tilt.x) * 0.08; tilt.y += (tilt.ty - tilt.y) * 0.08;
+      compass.style.transform = `rotateY(${tilt.x.toFixed(2)}deg) rotateX(${tilt.y.toFixed(2)}deg)`;
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* ——— Header chizigʻi ——— */
+  const header = $('#top');
+  const onScroll = () => header.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  /* ——— Scroll reveal: faqat ekrandan pastdagilar yashirinadi ——— */
+  const reveals = [...document.querySelectorAll('.reveal')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.remove('pending'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -12% 0px' });
+  reveals.forEach(el => {
+    if (el.getBoundingClientRect().top > innerHeight) { el.classList.add('pending'); io.observe(el); }
+  });
+
+  /* ——— Oʻqish yoʻli scroll bilan chiziladi ——— */
+  const route = $('#route'), routeLine = $('#route-line'), steps = [...route.querySelectorAll('.step')];
+  function drawRoute() {
+    const r = route.getBoundingClientRect();
+    const p = reduce ? 1 : Math.max(0, Math.min(1, (innerHeight * 0.85 - r.top) / (innerHeight * 0.5)));
+    routeLine.setAttribute('x2', 3 + 94 * p);
+    steps.forEach((s, i) => s.classList.toggle('reached', p >= i / (steps.length - 1) - 0.001 && p > 0));
+  }
+  addEventListener('scroll', drawRoute, { passive: true }); addEventListener('resize', drawRoute); drawRoute();
+
+  /* ——— Raqamlar sanab chiqadi ——— */
+  const nums = [...document.querySelectorAll('[data-count]')];
+  const cio = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || reduce) return;
+    const el = e.target, end = +el.dataset.count, t0 = performance.now();
+    cio.unobserve(el);
+    (function tick(t) {
+      const k = Math.min(1, (t - t0) / 900), eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(end * eased);
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+  }), { threshold: .6 });
+  nums.forEach(n => cio.observe(n));
+
+  /* ——— Forma ——— */
+  const form = $('#lead'), status = $('#f-status'), submit = $('#f-submit');
+  select.addEventListener('change', () => choose(COURSES.findIndex(c => c.id === select.value), true));
+  function check(id, ok, msg) {
+    const f = document.getElementById(id).closest('.field');
+    f.classList.remove('err'); void f.offsetWidth;
+    f.classList.toggle('err', !ok); f.querySelector('.msg').textContent = ok ? '' : msg;
+    return ok;
+  }
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const nameOk = check('f-name', form.name.value.trim().length >= 2, 'Ismingizni yozing.');
+    const digits = form.phone.value.replace(/\D/g, '');
+    const phoneOk = check('f-phone', digits.length === 12 && digits.startsWith('998') || digits.length === 9, 'Raqamni +998 XX XXX XX XX koʻrinishida yozing.');
+    if (!nameOk || !phoneOk) { status.textContent = ''; return; }
+    submit.classList.add('done');
+    submit.firstChild.textContent = 'Qabul qilindi ';
+    status.textContent = `${form.name.value.trim()}, „${COURSES[current].name}“ boʻyicha arizangiz tayyor. Saytga backend ulanganda u administratorga yuboriladi.`;
+  });
+})();
+</script>
+<!-- ARTIFACT:END -->
+</body>
+</html>
